@@ -13,7 +13,6 @@
 切换到本目录（`deploy`），编辑 `.env` 文件，修改必要字段后先 `source .env` 再使用 `docker-compose` 部署。
 
 ```bash
-source .env
 docker compose up -d
 ```
 
