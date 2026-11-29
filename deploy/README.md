@@ -37,7 +37,7 @@ docker compose down -v --rmi local --remove-orphans
 在项目根目录使用 `cargo` 构建并运行：
 
 ```bash
-cargo run           # 运行 debug 配置
-cargo run --release # 运行 release 配置
-cargo run -- -v     # 可以通过 -- 来指定传递给服务端主程序的参数
+cargo run -p xdsec-sso-server           # 运行 debug 配置
+cargo run -p xdsec-sso-server --release # 运行 release 配置
+cargo run -p xdsec-sso-server -- -v     # 可以通过 -- 来指定传递给服务端主程序的参数
 ```

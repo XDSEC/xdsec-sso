@@ -14,19 +14,23 @@ mod logger;
 mod middleware;
 mod server;
 mod state;
-mod utils;
+mod util;
 
 pub use state::{SharedState, StateType};
-pub use utils::rate_limit::RateLimit;
+pub use util::rate_limit::RateLimit;
 
 /// 程序入口点
 fn main() -> ! {
     let cli = Cli::parse();
     init_tracing(&cli.log_control).expect("cannot apply logging configurations");
-
     trace!("Command-line parse result: {:?}", cli);
 
-    let config = sso_config::GlobalConfig::load().expect("failed to load config");
+    let config = match cli.config {
+        None => sso_config::GlobalConfig::load(),
+        Some(path) => sso_config::GlobalConfig::from_file(path),
+    }
+    .expect("failed to load config");
+    trace!("Config parse result: {:?}", config);
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

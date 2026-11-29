@@ -1,10 +1,13 @@
 //! 中间件：接口限速
 
-use std::{time::Duration, sync::{Arc, Mutex}};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
+use futures_util::future::{Either, FutureExt};
 use sso_config::server::RateLimit as Config;
 use tower::{Layer, Service};
-use futures_util::future::{Either, FutureExt};
 
 use crate::RateLimit;
 
@@ -22,11 +25,17 @@ where
     Fut: Future<Output = S::Response>,
 {
     type Error = S::Error;
-    type Response = S::Response;
     // 通过 Either 处理两种 Future 返回结果
-    type Future = Either<S::Future, futures_util::future::Map<Fut, fn(S::Response) -> Result<S::Response, S::Error>>>;
+    type Future = Either<
+        S::Future,
+        futures_util::future::Map<Fut, fn(S::Response) -> Result<S::Response, S::Error>>,
+    >;
+    type Response = S::Response;
 
-    fn poll_ready(&mut self, cx: &mut std::task::Context<'_>) -> std::task::Poll<Result<(), Self::Error>> {
+    fn poll_ready(
+        &mut self,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Result<(), Self::Error>> {
         self.inner.poll_ready(cx)
     }
 
@@ -49,7 +58,7 @@ impl<F> RateLimitLayer<F> {
     pub fn new(config: Config, on_limit: F) -> Self {
         Self {
             on_limit,
-            limit: Arc::new(Mutex::new(RateLimit::from_config(config)))
+            limit: Arc::new(Mutex::new(RateLimit::from_config(config))),
         }
     }
 }

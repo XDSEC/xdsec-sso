@@ -14,3 +14,4 @@ tokio.workspace   = true
 
 sso-config.workspace = true
 thiserror.workspace = true
+uuid.workspace = true

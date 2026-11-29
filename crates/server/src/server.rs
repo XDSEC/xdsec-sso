@@ -9,8 +9,8 @@ use axum::{
 };
 use serde_json::json;
 use sso_database::connect_database;
+use tower_http::trace::DefaultOnFailure;
 use tower_http::trace::{self, DefaultOnRequest, TraceLayer};
-use tower_http::trace::{DefaultOnFailure};
 use tracing::{self, Level, event, instrument};
 
 use crate::SharedState;
@@ -24,21 +24,29 @@ pub async fn launch(config: &sso_config::GlobalConfig) -> Result<()> {
         .make_span_with(trace::DefaultMakeSpan::new().level(Level::INFO))
         .on_request(DefaultOnRequest::new().level(Level::INFO))
         .on_failure(DefaultOnFailure::new().level(Level::ERROR));
-    let rate_limit_layer = crate::middleware::RateLimitLayer::new(
+
+    let query_limit_layer = crate::middleware::RateLimitLayer::new(
         config.server.rate_limit.query_limit.clone(),
         rate_limit_response,
     );
+    let blocking_limit_layer = crate::middleware::RateLimitLayer::new(
+        config.server.rate_limit.blocking_limit.clone(),
+        rate_limit_response,
+    );
 
-    let router = axum::Router::new().nest("/v1", api::v1());
+    let router = axum::Router::new();
+    let router = match api::v1() {
+        (query, blocking) => router
+            .nest("/v1", query.route_layer(query_limit_layer))
+            .nest("/v1", blocking.route_layer(blocking_limit_layer)),
+    };
 
     // 高风险调试路由，仅于 debug 配置下启用
     #[cfg(debug_assertions)]
     let router = router.nest("/debug", api::debug());
 
-    let router = router
-        .with_state(state)
-        .route_layer(trace_layer)
-        .route_layer(rate_limit_layer);
+    let router = router.with_state(state).route_layer(trace_layer);
+
     let listener =
         tokio::net::TcpListener::bind((config.server.host.clone(), config.server.port)).await?;
     event!(
@@ -58,7 +66,11 @@ async fn rate_limit_response(retry_after: std::time::Duration) -> Response<Body>
         [
             (
                 header::RETRY_AFTER,
-                HeaderValue::from(retry_after.as_secs().saturating_add((retry_after.subsec_nanos() > 0) as u64)),
+                HeaderValue::from(
+                    retry_after
+                        .as_secs()
+                        .saturating_add((retry_after.subsec_nanos() > 0) as u64),
+                ),
             ),
             (
                 header::CONTENT_TYPE,

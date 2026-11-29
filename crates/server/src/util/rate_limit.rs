@@ -35,9 +35,7 @@ impl RateLimit {
     }
 
     /// 当前是否可处理下一次连接
-    pub fn ready(&mut self) -> bool {
-        self.next() == Duration::ZERO
-    }
+    pub fn ready(&mut self) -> bool { self.next() == Duration::ZERO }
 }
 
 #[cfg(test)]
