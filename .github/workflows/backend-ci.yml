@@ -1,4 +1,4 @@
-name: Web CI
+name: Rust CI
 
 on:
   push:
