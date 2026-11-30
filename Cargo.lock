@@ -3356,6 +3356,7 @@ dependencies = [
  "sea-orm",
  "thiserror",
  "tokio",
+ "tracing",
  "uuid",
  "xdsec-sso-config",
 ]

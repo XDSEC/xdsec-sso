@@ -32,7 +32,7 @@ pub const LOAD_PATH: [&str; 3] = [
 
 /// Not implemented for windows currently
 #[cfg(windows)]
-pub const LOAD_PATH: [&str; 1] = [".\\config\\config.toml"];
+pub const LOAD_PATH: [&str; 1] = [ r#".\config\config.toml"# ];
 
 #[derive(Debug, Error)]
 pub enum ConfigError {
@@ -86,15 +86,15 @@ mod tests {
     /// 验证示例配置可以从字符串解析，并核对关键字段。
     #[test]
     fn parses_example_config() {
-        let raw = include_str!("../../../deploy/config.example.toml");
+        let raw = include_str!("../../../deploy/config/config.example.toml");
         let config = GlobalConfig::from_str(raw).expect("示例配置应能解析");
 
         assert_eq!(config.database.dbtype, DBType::PostgreSQL);
-        assert_eq!(config.database.host, "example.com");
-        assert_eq!(config.database.port, 5432);
-        assert_eq!(config.database.database, "testdb");
-        assert_eq!(config.server.host, "account.example.com");
-        assert_eq!(config.server.port, 80);
-        assert_eq!(config.server.api_base, "/api");
+        assert_eq!(config.database.host, "localhost");
+        assert_eq!(config.database.port, 7091);
+        assert_eq!(config.database.database, "xdsec-sso");
+        assert_eq!(config.server.host, "localhost");
+        assert_eq!(config.server.port, 7090);
+        assert_eq!(config.server.api_base, "");
     }
 }

@@ -32,6 +32,13 @@ fn main() -> ! {
     .expect("failed to load config");
     trace!("Config parse result: {:?}", config);
 
+    // 禁用默认密码以提高安全性
+    #[cfg(not(debug_assertions))]
+    if config.database.password == "P45SW0RD_1N_D3VEL0PMENT" {
+        event!(Level::ERROR, "DO NOT USE DEFAULT PASSWORD IN RELEASE PROFILE!");
+        panic!("Development password detected in release profile.");
+    }
+
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()

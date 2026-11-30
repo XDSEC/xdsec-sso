@@ -1,15 +1,15 @@
 [database]
 dbtype = "postgres"
-host = "example.com"
-port = 5432
+host = "localhost"
+port = 7091
 user = "xdsec-sso"
 password = "P45SW0RD_1N_D3VEL0PMENT"
-database = "testdb"
+database = "xdsec-sso"
 
 [server]
-host = "account.example.com"
-port = 80
-api_base = "/api"
+host = "localhost"
+port = 7090
+api_base = ""
 
 [server.rate_limit] # 不设置即采用默认值（不限速）
 query_limit = { burst_limit = 16, burst_recover_time = 500 }

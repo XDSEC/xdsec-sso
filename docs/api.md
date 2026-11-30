@@ -10,7 +10,7 @@ API 的具体实现在 [`/crates/server/src/api`](/crates/server/src/api/) 中�
 
 |路径|方法|作用|
 |-|-|-|
-|/status|GET|只返回`alive`，判断是否存活|
+|/ping|GET|只返回 `pong`，判断是否存活|
 
 ## Debug
 
