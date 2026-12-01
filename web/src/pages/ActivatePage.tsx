@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Copy } from "lucide-react";
+import { Check, CircleHelp, Copy } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   type FormEvent,
@@ -27,6 +27,7 @@ import {
   withMinMotionBeat,
 } from "@/components/auth-ui/primitives";
 import { RecoveryCodesPanel } from "@/components/RecoveryCodesPanel";
+import { TotpGuideDialog } from "@/components/TotpGuideDialog";
 import { sessionQueryKey } from "@/features/auth/session";
 import { useRateLimitCountdown } from "@/lib/use-rate-limit";
 
@@ -68,6 +69,7 @@ export default function ActivatePage() {
   const [totpError, setTotpError] = useState<string | undefined>(undefined);
   const [totpShake, setTotpShake] = useState(0);
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [savedAck, setSavedAck] = useState(false);
@@ -341,9 +343,20 @@ export default function ActivatePage() {
 
         {totpSetup ? (
           <StageItem index={0} className="mb-7 space-y-4">
-            <p className="text-[15px] leading-6 text-ink-2">
-              请使用身份验证器应用扫描下方二维码，并输入生成的 6 位动态验证码。
-            </p>
+            <div className="space-y-2">
+              <p className="text-[15px] leading-6 text-ink-2">
+                请使用身份验证器应用扫描下方二维码，并输入生成的 6
+                位动态验证码。
+              </p>
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] leading-5 text-petrol transition-colors hover:underline focus-visible:underline focus-visible:outline-none"
+              >
+                <CircleHelp size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>不知道什么是身份验证器？查看下载与绑定指南</span>
+              </button>
+            </div>
 
             <div className="flex flex-col items-start gap-4 rounded-[12px] border border-hair bg-surface p-4 sm:flex-row sm:items-center">
               <div className="shrink-0 rounded-lg bg-white p-2.5 shadow-xs">
@@ -383,7 +396,7 @@ export default function ActivatePage() {
             status={totpStatus}
             error={totpError}
             shake={totpShake}
-            autoFocusWhen={step === "totp"}
+            autoFocusWhen={step === "totp" && !guideOpen}
             ariaLabel="激活验证器 6 位动态码"
           />
           {rateLimit.isRateLimited ? (
@@ -392,6 +405,11 @@ export default function ActivatePage() {
             </p>
           ) : null}
         </StageItem>
+
+        <TotpGuideDialog
+          open={step === "totp" && guideOpen}
+          onClose={() => setGuideOpen(false)}
+        />
       </StagePanel>
 
       <StagePanel active={step === "recovery"} offsetX={offsetOf("recovery")}>

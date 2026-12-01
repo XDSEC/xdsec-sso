@@ -46,6 +46,22 @@ describe("ActivatePage 3-step mandatory recovery code acknowledgement", () => {
       { timeout: 1500 },
     );
 
+    // 可打开并关闭身份验证器答疑与下载绑定指南弹窗
+    await user.click(
+      screen.getByRole("button", {
+        name: "不知道什么是身份验证器？查看下载与绑定指南",
+      }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "身份验证器使用指南" }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "我知道了，去扫码绑定" }),
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "身份验证器使用指南" }),
+    ).not.toBeInTheDocument();
+
     // 输入错误动态码后先标红提示，抖动结束后自动清空并恢复正常态
     const totpInput = screen.getByLabelText("激活验证器 6 位动态码");
     await user.type(totpInput, "000000");
