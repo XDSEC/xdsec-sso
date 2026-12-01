@@ -2,9 +2,40 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/brand/logo_used.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>XDSEC 统一身份认证</title>
+    <title>XDSEC 统一登录系统</title>
+    <link
+      rel="preload"
+      href="/fonts/Saans-Medium.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@300;400;500&display=swap"
+    />
+    <script>
+      // 首屏渲染前确定深浅色（同步 delineate early.js 防闪烁机制）
+      (() => {
+        const root = document.documentElement;
+        let saved = null;
+        try {
+          saved = localStorage.getItem("xdsec-sso-theme");
+        } catch {}
+        const theme =
+          saved === "day" || saved === "night"
+            ? saved
+            : window.matchMedia("(prefers-color-scheme: light)").matches
+              ? "day"
+              : "night";
+        root.dataset.theme = theme;
+        root.classList.toggle("dark", theme === "night");
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
