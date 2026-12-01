@@ -343,19 +343,19 @@ export default function ActivatePage() {
 
         {totpSetup ? (
           <StageItem index={0} className="mb-7 space-y-4">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <p className="text-[15px] leading-6 text-ink-2">
                 请使用身份验证器应用扫描下方二维码，并输入生成的 6
                 位动态验证码。
               </p>
-              <button
-                type="button"
+              <TextAction
+                tone="petrol"
                 onClick={() => setGuideOpen(true)}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] leading-5 text-petrol transition-colors hover:underline focus-visible:underline focus-visible:outline-none"
+                className="py-0.5 text-[13.5px] leading-5"
               >
                 <CircleHelp size={15} strokeWidth={1.75} aria-hidden="true" />
                 <span>不知道什么是身份验证器？查看下载与绑定指南</span>
-              </button>
+              </TextAction>
             </div>
 
             <div className="flex flex-col items-start gap-4 rounded-[12px] border border-hair bg-surface p-4 sm:flex-row sm:items-center">
@@ -368,14 +368,14 @@ export default function ActivatePage() {
                 <div className="break-all font-mono text-[14px] tracking-[0.05em] text-ink select-all">
                   {totpSetup.secret}
                 </div>
-                <button
-                  type="button"
+                <TextAction
+                  tone={copiedSecret ? "pine" : "petrol"}
                   onClick={copySecret}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-[14px] text-petrol hover:underline"
+                  className="py-0.5 text-[14px] leading-5"
                 >
                   {copiedSecret ? <Check size={14} /> : <Copy size={14} />}
                   <span>{copiedSecret ? "已复制密钥" : "复制密钥"}</span>
-                </button>
+                </TextAction>
               </div>
             </div>
           </StageItem>

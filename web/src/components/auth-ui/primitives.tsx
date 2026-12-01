@@ -550,21 +550,37 @@ export function PrimaryInkButton({
  */
 export function TextAction({
   to,
+  tone = "ink",
   children,
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   to?: string;
+  tone?: "ink" | "petrol" | "pine";
 }) {
+  const toneClass =
+    tone === "petrol"
+      ? "text-petrol/90 hover:text-petrol focus-visible:text-petrol"
+      : tone === "pine"
+        ? "text-pine hover:text-pine focus-visible:text-pine"
+        : "text-ink-2 hover:text-ink focus-visible:text-ink";
+
+  const underlineToneClass =
+    tone === "petrol" ? "bg-petrol" : tone === "pine" ? "bg-pine" : "bg-ink";
+
   const sharedClass = cn(
-    "group relative inline-flex cursor-pointer items-center gap-1.5 py-1 text-[14.5px] leading-6 text-ink-2 no-underline transition-colors duration-300 hover:text-ink focus-visible:text-ink focus-visible:outline-none",
+    "group relative inline-flex cursor-pointer items-center gap-1.5 py-1 text-[14.5px] leading-6 no-underline transition-colors duration-300 focus-visible:outline-none",
+    toneClass,
     className,
   );
 
   const underline = (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 -bottom-0.5 h-px origin-right scale-x-0 bg-ink transition-[scale] duration-500 ease-out-soft group-hover:origin-left group-hover:scale-x-100 group-focus-visible:origin-left group-focus-visible:scale-x-100"
+      className={cn(
+        "pointer-events-none absolute inset-x-0 -bottom-0.5 h-px origin-right scale-x-0 transition-[scale,background-color] duration-500 ease-out-soft group-hover:origin-left group-hover:scale-x-100 group-focus-visible:origin-left group-focus-visible:scale-x-100",
+        underlineToneClass,
+      )}
     />
   );
 
