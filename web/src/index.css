@@ -229,6 +229,12 @@
     caret-color: var(--petrol);
     transition: background-color 9999s ease-out 0s;
   }
+
+  /* 隐藏 Edge / IE 原生密码显隐小眼睛与清除按钮，避免与自定义 EyeIcon 及密码管理器图标重叠 */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
 }
 
 /* ─── Sophisticated 面板步进与逐字模糊浮现动效 ─────────────────────── */
@@ -252,6 +258,8 @@
   opacity: 0;
   transform: translateX(var(--stage-offset, 28px));
   filter: blur(6px);
+}
+.stage-panel[aria-hidden="true"] {
   pointer-events: none;
 }
 
@@ -277,6 +285,8 @@
   opacity: 0;
   transform: translateX(var(--subpanel-offset, 14px));
   filter: blur(4px);
+}
+.mfa-subpanel[aria-hidden="true"] {
   pointer-events: none;
 }
 

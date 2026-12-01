@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import {
-  type CSSProperties,
   type FormEvent,
   lazy,
   Suspense,
@@ -18,6 +17,7 @@ import {
   AuthShell,
   FinishRedirectStep,
   HairlineRule,
+  MfaSubpanel,
   PrimaryInkButton,
   SerifHeading,
   StageItem,
@@ -566,12 +566,10 @@ export default function LoginPage() {
           className="grid grid-cols-1 grid-rows-1 items-center"
         >
           {/* 子面板 A：6 位动态口令 */}
-          <div
-            data-active={mfaMethod === "totp" ? "true" : "false"}
-            aria-hidden={mfaMethod !== "totp" || undefined}
-            inert={mfaMethod !== "totp" || undefined}
-            style={{ "--subpanel-offset": "-14px" } as CSSProperties}
-            className="mfa-subpanel py-2"
+          <MfaSubpanel
+            active={mfaMethod === "totp"}
+            offsetX={-14}
+            className="py-2"
           >
             <p className="mb-9 text-[15px] leading-6 text-ink-2">
               请输入身份验证器应用中的 6 位动态验证码
@@ -599,47 +597,41 @@ export default function LoginPage() {
                 请等待 {mfaRateLimit.retryAfter}s 后再试
               </p>
             ) : null}
-          </div>
+          </MfaSubpanel>
 
           {/* 子面板 B：一次性恢复码（主按钮与登录页 .btn-key 完全同步） */}
-          <form
-            onSubmit={handleRecoverySubmit}
-            noValidate
-            data-active={mfaMethod === "recoveryCode" ? "true" : "false"}
-            aria-hidden={mfaMethod !== "recoveryCode" || undefined}
-            inert={mfaMethod !== "recoveryCode" || undefined}
-            style={{ "--subpanel-offset": "14px" } as CSSProperties}
-            className="mfa-subpanel"
-          >
-            <UnderlineField
-              ref={recoveryRef}
-              label="一次性恢复码"
-              hint="10 位，验证后自动作废"
-              name="recoveryCode"
-              placeholder="xxxxx-xxxxx"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              className="font-mono tracking-[0.05em]"
-              value={recoveryCode}
-              onValueChange={(val) => {
-                setRecoveryCode(val);
-                if (recoveryError) setRecoveryError(undefined);
-              }}
-              error={recoveryError}
-              shake={recoveryShake}
-            />
+          <MfaSubpanel active={mfaMethod === "recoveryCode"} offsetX={14}>
+            <form onSubmit={handleRecoverySubmit} noValidate>
+              <UnderlineField
+                ref={recoveryRef}
+                label="一次性恢复码"
+                hint="10 位，验证后自动作废"
+                name="recoveryCode"
+                placeholder="xxxxx-xxxxx"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                className="font-mono tracking-[0.05em]"
+                value={recoveryCode}
+                onValueChange={(val) => {
+                  setRecoveryCode(val);
+                  if (recoveryError) setRecoveryError(undefined);
+                }}
+                error={recoveryError}
+                shake={recoveryShake}
+              />
 
-            <div className="mt-4">
-              <PrimaryInkButton
-                type="submit"
-                loading={submittingRecovery}
-                retryAfter={mfaRateLimit.retryAfter}
-              >
-                继续
-              </PrimaryInkButton>
-            </div>
-          </form>
+              <div className="mt-4">
+                <PrimaryInkButton
+                  type="submit"
+                  loading={submittingRecovery}
+                  retryAfter={mfaRateLimit.retryAfter}
+                >
+                  继续
+                </PrimaryInkButton>
+              </div>
+            </form>
+          </MfaSubpanel>
         </StageItem>
 
         <StageItem index={2} className="mt-7">

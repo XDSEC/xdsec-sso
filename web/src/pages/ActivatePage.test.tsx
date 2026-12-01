@@ -35,6 +35,17 @@ describe("ActivatePage 3-step mandatory recovery code acknowledgement", () => {
       await screen.findByRole("heading", { name: "绑定验证器" }),
     ).toBeInTheDocument();
 
+    // 离场过渡结束后，上一步的隐藏密码输入框应彻底从 DOM 卸载，避免 Bitwarden 等扩展继续挂载浮层
+    await waitFor(
+      () => {
+        expect(
+          screen.queryByLabelText("设置新密码（至少 8 位）"),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByLabelText("确认新密码")).not.toBeInTheDocument();
+      },
+      { timeout: 1500 },
+    );
+
     // 输入错误动态码后先标红提示，抖动结束后自动清空并恢复正常态
     const totpInput = screen.getByLabelText("激活验证器 6 位动态码");
     await user.type(totpInput, "000000");

@@ -87,11 +87,15 @@ export default function ActivatePage() {
   useEffect(() => clearTotpResetTimer, [clearTotpResetTimer]);
 
   useEffect(() => {
-    if (step !== "password" && submittingPw) {
-      const timer = window.setTimeout(() => setSubmittingPw(false), 650);
+    if (step !== "password") {
+      const timer = window.setTimeout(() => {
+        setSubmittingPw(false);
+        setNewPassword("");
+        setConfirmPassword("");
+      }, 650);
       return () => window.clearTimeout(timer);
     }
-  }, [step, submittingPw]);
+  }, [step]);
 
   useEffect(() => {
     if (step !== "recovery" && completing) {

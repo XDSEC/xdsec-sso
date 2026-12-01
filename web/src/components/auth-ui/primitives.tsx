@@ -62,6 +62,83 @@ export function AuthShell({
   );
 }
 
+const STAGE_EXIT_MS = 600;
+const SUBPANEL_EXIT_MS = 400;
+
+/**
+ * 管理面板进出场与 DOM 卸载的通用状态钩子：
+ * - 未激活且不在离场过渡中的面板不挂载到 DOM，彻底杜绝密码管理器（如 Bitwarden）扫描残留隐藏 input 并错位渲染浮层；
+ * - 切入激活态时先以 data-active="false" 挂载首帧，再经双帧 rAF 切为 "true"，完整保留逐字浮现与位移过渡；
+ * - 切入离场态时立即将面板内聚焦控件失焦，待 CSS 离场动画播放完毕后再静默卸载子树。
+ */
+function useAnimatedPresence(
+  active: boolean,
+  offsetX: number,
+  defaultOffset: number,
+  exitDurationMs: number,
+) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [prevActive, setPrevActive] = useState(active);
+  const [exiting, setExiting] = useState(false);
+  const [visualActive, setVisualActive] = useState(active);
+  const [cachedOffset, setCachedOffset] = useState(
+    offsetX !== 0 ? offsetX : defaultOffset,
+  );
+
+  if (!active && offsetX !== 0 && offsetX !== cachedOffset) {
+    setCachedOffset(offsetX);
+  }
+
+  if (active !== prevActive) {
+    setPrevActive(active);
+    if (active) {
+      setExiting(false);
+      setVisualActive(false);
+    } else {
+      if (offsetX !== 0) {
+        setCachedOffset(offsetX);
+      }
+      setExiting(true);
+      setVisualActive(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!active) return;
+    if (visualActive) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setVisualActive(true);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [active, visualActive]);
+
+  useEffect(() => {
+    if (active || !exiting) return;
+    const activeEl = document.activeElement;
+    if (
+      activeEl instanceof HTMLElement &&
+      containerRef.current?.contains(activeEl)
+    ) {
+      activeEl.blur();
+    }
+    const timer = window.setTimeout(() => {
+      setExiting(false);
+    }, exitDurationMs);
+    return () => window.clearTimeout(timer);
+  }, [active, exiting, exitDurationMs]);
+
+  const shouldRender = active || exiting;
+  const effectiveOffset = active ? cachedOffset : offsetX;
+
+  return { containerRef, shouldRender, visualActive, effectiveOffset };
+}
+
 /**
  * 共享网格单元的多步切换面板
  */
@@ -76,17 +153,64 @@ export function StagePanel({
   children: ReactNode;
   className?: string;
 }) {
+  const { containerRef, shouldRender, visualActive, effectiveOffset } =
+    useAnimatedPresence(active, offsetX, 28, STAGE_EXIT_MS);
+
+  if (!shouldRender) {
+    return null;
+  }
+
   const style = {
-    "--stage-offset": `${offsetX}px`,
+    "--stage-offset": `${effectiveOffset}px`,
   } as CSSProperties;
 
   return (
     <div
-      data-active={active ? "true" : "false"}
+      ref={containerRef}
+      data-active={visualActive ? "true" : "false"}
       aria-hidden={!active || undefined}
       inert={!active || undefined}
       style={style}
       className={cn("stage-panel col-start-1 row-start-1 w-full", className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * 两步验证内部子面板（动态口令 / 恢复码切换）：离场动画结束后同样卸载隐藏表单控件
+ */
+export function MfaSubpanel({
+  active,
+  offsetX,
+  children,
+  className,
+}: {
+  active: boolean;
+  offsetX: number;
+  children: ReactNode;
+  className?: string;
+}) {
+  const { containerRef, shouldRender, visualActive, effectiveOffset } =
+    useAnimatedPresence(active, offsetX, 14, SUBPANEL_EXIT_MS);
+
+  if (!shouldRender) {
+    return null;
+  }
+
+  const style = {
+    "--subpanel-offset": `${effectiveOffset}px`,
+  } as CSSProperties;
+
+  return (
+    <div
+      ref={containerRef}
+      data-active={visualActive ? "true" : "false"}
+      aria-hidden={!active || undefined}
+      inert={!active || undefined}
+      style={style}
+      className={cn("mfa-subpanel", className)}
     >
       {children}
     </div>
