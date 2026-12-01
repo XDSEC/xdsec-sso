@@ -290,6 +290,46 @@
   pointer-events: none;
 }
 
+/* ─── 模态指南弹窗双向进出场动效（遮罩柔化 + 纸面微缩浮现 + 细线舒展） ── */
+
+.guide-backdrop {
+  opacity: 0;
+  transition: opacity 0.24s var(--ease-in-out-soft);
+}
+.guide-backdrop[data-active="true"] {
+  opacity: 1;
+  transition: opacity 0.34s var(--ease-out-soft);
+}
+
+.guide-card {
+  opacity: 0;
+  transform: translateY(10px) scale(0.982);
+  filter: blur(4px);
+  transition:
+    opacity 0.22s var(--ease-in-out-soft),
+    transform 0.24s var(--ease-in-out-soft),
+    filter 0.22s var(--ease-in-out-soft);
+}
+.guide-card[data-active="true"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0px);
+  transition:
+    opacity 0.42s var(--ease-out-soft),
+    transform 0.46s var(--ease-out-soft),
+    filter 0.42s var(--ease-out-soft);
+}
+
+.guide-rule {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.3s var(--ease-in-out-soft);
+}
+.guide-card[data-active="true"] .guide-rule {
+  transform: scaleX(1);
+  transition: transform 0.85s var(--ease-out-soft) 60ms;
+}
+
 .stage-glyph {
   display: inline-block;
   opacity: 0;
@@ -916,6 +956,11 @@
   .stage-panel[data-active="true"] .stage-glyph,
   .stage-panel[data-active="true"] .stage-rule,
   .stage-panel[data-active="true"] .stage-item,
+  .guide-backdrop,
+  .guide-backdrop[data-active="true"],
+  .guide-card,
+  .guide-card[data-active="true"],
+  .guide-card[data-active="true"] .guide-rule,
   .draw-circle,
   .draw-check,
   .anim-fade-up,

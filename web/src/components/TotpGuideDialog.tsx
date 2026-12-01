@@ -1,19 +1,108 @@
-import { ExternalLink, Smartphone, X } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { ArrowUpRight, X } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { PrimaryInkButton } from "@/components/auth-ui/primitives";
+import { cn } from "@/lib/utils";
 
 interface TotpGuideDialogProps {
   open: boolean;
   onClose: () => void;
 }
 
+type GuidePlatform = "apple" | "android" | "manager";
+
+const GUIDE_EXIT_MS = 260;
+
+const PLATFORM_TABS: { key: GuidePlatform; label: string }[] = [
+  { key: "apple", label: "iPhone / Mac" },
+  { key: "android", label: "Android" },
+  { key: "manager", label: "密码管理器" },
+];
+
+function detectInitialPlatform(): GuidePlatform {
+  if (typeof navigator === "undefined") return "apple";
+  const ua = navigator.userAgent;
+  if (/android/i.test(ua)) return "android";
+  return "apple";
+}
+
+function ExternalSlideLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative inline-flex items-center gap-0.5 font-en text-petrol no-underline focus-visible:outline-none"
+    >
+      <span>{children}</span>
+      <ArrowUpRight
+        size={13}
+        strokeWidth={1.75}
+        aria-hidden="true"
+        className="transition-transform duration-300 ease-out-soft group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -bottom-px h-px origin-right scale-x-0 bg-petrol transition-[scale] duration-500 ease-out-soft group-hover:origin-left group-hover:scale-x-100 group-focus-visible:origin-left group-focus-visible:scale-x-100"
+      />
+    </a>
+  );
+}
+
 /**
- * 身份验证器（TOTP）科普、下载渠道与三步绑定指引弹窗：
- * 通过 Portal 挂载至 body，规避 StagePanel 的 transform/filter 包含块限制，同时适配日夜双主题。
+ * 身份验证器（TOTP）答疑、分平台获取方式与三步绑定引导弹窗：
+ * - 视觉与动效对齐整站衬线纸墨体系：双向模糊浮现/收拢、自左向右舒展细分割线、滑动蓝条平台切换与滑动细线外链；
+ * - 通过 Portal 挂载至 body，规避 StagePanel 的 transform/filter 包含块限制。
  */
 export function TotpGuideDialog({ open, onClose }: TotpGuideDialogProps) {
   const titleId = useId();
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [exiting, setExiting] = useState(false);
+  const [visualOpen, setVisualOpen] = useState(false);
+  const [platform, setPlatform] = useState<GuidePlatform>(
+    detectInitialPlatform,
+  );
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setExiting(false);
+      setVisualOpen(false);
+    } else {
+      setExiting(true);
+      setVisualOpen(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setVisualOpen(true);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open || !exiting) return;
+    const timer = window.setTimeout(() => {
+      setExiting(false);
+    }, GUIDE_EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, exiting]);
 
   useEffect(() => {
     if (!open) return;
@@ -36,194 +125,215 @@ export function TotpGuideDialog({ open, onClose }: TotpGuideDialogProps) {
     };
   }, [open, onClose]);
 
-  if (!open) {
+  const shouldRender = open || exiting;
+  if (!shouldRender) {
     return null;
   }
 
+  const activeTabIndex = PLATFORM_TABS.findIndex((tab) => tab.key === platform);
+
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <div
+      aria-hidden={!open || undefined}
+      inert={!open || undefined}
+      className={cn(
+        "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6",
+        !open && "pointer-events-none",
+      )}
+    >
       <button
         type="button"
         tabIndex={-1}
         aria-hidden="true"
+        data-active={visualOpen ? "true" : "false"}
         onClick={onClose}
-        className="fixed inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
+        className="guide-backdrop fixed inset-0 cursor-default bg-black/42 backdrop-blur-[3px]"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="anim-fade-up relative z-10 flex max-h-[86dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-[14px] border border-hair bg-paper text-ink shadow-2xl"
+        data-active={visualOpen ? "true" : "false"}
+        className="guide-card relative z-10 flex max-h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-[14px] border border-hair bg-paper px-6 pt-6 pb-6 text-ink shadow-2xl sm:px-7 sm:pt-7 sm:pb-6"
       >
-        {/* 顶栏标题 */}
-        <div className="flex items-center justify-between gap-4 border-b border-hair px-5 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <Smartphone
-              size={18}
-              strokeWidth={1.75}
-              className="shrink-0 text-petrol"
-              aria-hidden="true"
-            />
-            <h2
-              id={titleId}
-              className="font-serif text-[21px] font-light tracking-[0.04em] text-ink sm:text-[23px]"
-            >
-              身份验证器使用指南
-            </h2>
-          </div>
+        {/* 衬线主标题 + 关闭按钮 + 舒展细分割线 */}
+        <div className="flex items-start justify-between gap-4">
+          <h2
+            id={titleId}
+            className="font-serif text-[26px] font-light leading-tight tracking-[0.04em] text-ink sm:text-[28px]"
+          >
+            身份验证器使用指南
+          </h2>
           <button
             ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="关闭身份验证器使用指南"
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-mute transition-colors hover:bg-surface hover:text-ink focus-visible:text-petrol focus-visible:outline-none"
+            className="-mt-0.5 -mr-1.5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-mute transition-colors duration-200 hover:bg-surface hover:text-ink focus-visible:text-petrol focus-visible:outline-none"
           >
-            <X size={18} strokeWidth={1.75} />
+            <X size={18} strokeWidth={1.6} />
           </button>
         </div>
 
-        {/* 滚动正文 */}
-        <div className="space-y-5 overflow-y-auto px-5 py-5 text-[14px] leading-6 text-ink-2 sm:px-6">
-          {/* 1. 概念解释 */}
+        <div
+          aria-hidden="true"
+          className="guide-rule mt-4 mb-5 h-px w-full shrink-0 bg-hair"
+        />
+
+        {/* 可滚动主体（常规桌面与手机屏幕下无需出现滚动条即可一屏尽览） */}
+        <div className="space-y-5 overflow-y-auto pr-0.5 text-[14px] leading-6 text-ink-2">
+          {/* 1. 一句话原理 + 防微信误扫边线注记 */}
           <section className="space-y-2.5">
-            <h3 className="text-[14.5px] font-medium text-ink">
-              1. 什么是身份验证器？
-            </h3>
             <p>
-              身份验证器（TOTP）是一种两步验证安全工具。绑定后，它会在您的设备上
-              <strong className="font-medium text-ink">
-                每 30 秒离线自动刷新一组 6 位动态数字
-              </strong>
-              （无需联网或接收短信），防止密码泄露后账号被他人盗用。
+              身份验证器会在您的设备上
+              <span className="font-medium text-ink">
+                每 30 秒离线生成一组 6 位动态码
+              </span>
+              （无需联网或短信），在密码之外提供第二重登录保护。
             </p>
-            <div className="rounded-[10px] border border-petrol/25 bg-petrol/7 px-3.5 py-2.5 text-[13px] leading-5 text-ink">
-              注意：请勿使用微信、支付宝或普通浏览器直接扫码（会提示无法识别{" "}
-              <code className="font-mono text-[12.5px]">otpauth://</code>{" "}
-              链接），请先打开下方任一验证器应用再扫码。
-            </div>
+            <p className="border-l-2 border-petrol/65 pl-3 text-[13px] leading-5 text-mute">
+              微信、支付宝或系统相机无法直接识别此二维码，请先打开下方任一验证器应用。
+            </p>
           </section>
 
-          {/* 2. 下载与选择推荐 */}
-          <section className="space-y-2.5">
-            <h3 className="text-[14.5px] font-medium text-ink">
-              2. 如何下载？（任选其一即可）
-            </h3>
-            <div className="space-y-3 rounded-[11px] border border-hair bg-surface p-3.5 text-[13.5px] leading-5.5">
-              <div>
-                <div className="font-medium text-ink">
-                  iPhone / iPad / Mac 用户
-                </div>
-                <p className="mt-0.5 text-ink-2">
-                  iOS 18 / macOS 15 及以上可直接打开系统自带的
-                  <strong className="font-medium text-ink">「密码」</strong>
-                  应用添加验证码，无需额外下载；也可在 App Store 搜索{" "}
-                  <span className="font-en text-ink">
-                    Microsoft Authenticator
-                  </span>{" "}
-                  或 <span className="font-en text-ink">2FAS Auth</span>。
-                </p>
-              </div>
+          {/* 2. 分平台获取方式（同款滑动蓝条切换） */}
+          <section className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h3 className="text-[13.5px] font-medium tracking-[0.02em] text-ink">
+                如何获取验证器
+              </h3>
+              <span className="text-[12.5px] text-mute">任选其一即可</span>
+            </div>
 
-              <div className="border-t border-hair pt-2.5">
-                <div className="font-medium text-ink">
-                  Android 手机用户（无需 Google 服务）
-                </div>
-                <p className="mt-0.5 text-ink-2">
-                  可在手机自带应用商店搜索{" "}
-                  <span className="font-en text-ink">
+            <div className="relative grid grid-cols-3 border-b border-hair text-[13.5px]">
+              {PLATFORM_TABS.map((tab) => {
+                const isSelected = tab.key === platform;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setPlatform(tab.key)}
+                    className={cn(
+                      "cursor-pointer pb-2 text-center transition-colors duration-300 focus-visible:text-petrol focus-visible:outline-none",
+                      isSelected
+                        ? "font-medium text-ink"
+                        : "text-mute hover:text-ink-2",
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px left-0 h-0.5 w-1/3 bg-petrol transition-transform duration-500 ease-out-soft"
+                style={{
+                  transform: `translateX(${Math.max(0, activeTabIndex) * 100}%)`,
+                }}
+              />
+            </div>
+
+            <div className="min-h-[88px] rounded-[11px] border border-hair bg-surface px-4 py-3 text-[13.5px] leading-6 text-ink-2">
+              {platform === "apple" ? (
+                <p>
+                  <span className="font-en text-ink">iOS 18 / macOS 15</span>{" "}
+                  及以上可直接打开系统自带的
+                  <span className="font-medium text-ink">「密码」</span>
+                  应用扫码，无需下载；旧版系统可在{" "}
+                  <span className="font-en text-ink">App Store</span> 搜索安装{" "}
+                  <ExternalSlideLink href="https://www.microsoft.com/zh-cn/security/mobile-authenticator-app">
                     Microsoft Authenticator
-                  </span>
-                  ，或前往官网直接下载开源免费的{" "}
-                  <a
-                    href="https://ente.io/auth/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 font-en text-petrol hover:underline"
-                  >
-                    Ente Auth
-                    <ExternalLink size={12} aria-hidden="true" />
-                  </a>{" "}
-                  、{" "}
-                  <a
-                    href="https://2fas.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 font-en text-petrol hover:underline"
-                  >
+                  </ExternalSlideLink>{" "}
+                  或{" "}
+                  <ExternalSlideLink href="https://2fas.com/">
                     2FAS Auth
-                    <ExternalLink size={12} aria-hidden="true" />
-                  </a>
-                  （均提供官方 APK 安装包）。
+                  </ExternalSlideLink>
+                  。
                 </p>
-              </div>
+              ) : null}
 
-              <div className="border-t border-hair pt-2.5">
-                <div className="font-medium text-ink">密码管理器用户</div>
-                <p className="mt-0.5 text-ink-2">
-                  <span className="font-en text-ink">Bitwarden</span>、
-                  <span className="font-en text-ink">1Password</span>、
-                  <span className="font-en text-ink">KeePassXC</span>{" "}
-                  等工具同样支持录入动态验证码密钥（更推荐使用手机独立验证器以实现双设备隔离）。
+              {platform === "android" ? (
+                <p>
+                  可在手机应用商店搜索{" "}
+                  <ExternalSlideLink href="https://www.microsoft.com/zh-cn/security/mobile-authenticator-app">
+                    Microsoft Authenticator
+                  </ExternalSlideLink>
+                  ；若手机无 <span className="font-en">Google</span>{" "}
+                  服务，推荐前往官网直接下载开源免费的{" "}
+                  <ExternalSlideLink href="https://ente.io/auth/">
+                    Ente Auth
+                  </ExternalSlideLink>{" "}
+                  或{" "}
+                  <ExternalSlideLink href="https://2fas.com/">
+                    2FAS Auth
+                  </ExternalSlideLink>{" "}
+                  官方 <span className="font-en">APK</span> 安装包。
                 </p>
-              </div>
+              ) : null}
+
+              {platform === "manager" ? (
+                <p>
+                  若您已在使用{" "}
+                  <span className="font-en text-ink">Bitwarden</span>、
+                  <span className="font-en text-ink">1Password</span> 或{" "}
+                  <span className="font-en text-ink">KeePassXC</span>
+                  ，可在对应账号条目中直接粘贴「手动输入密钥」生成动态码（安全上更推荐用手机独立验证器实现双端隔离）。
+                </p>
+              ) : null}
             </div>
           </section>
 
-          {/* 3. 三步使用教程 */}
+          {/* 3. 三步绑定流程（衬线等宽序号） */}
           <section className="space-y-2.5">
-            <h3 className="text-[14.5px] font-medium text-ink">
-              3. 怎么绑定与使用？
+            <h3 className="text-[13.5px] font-medium tracking-[0.02em] text-ink">
+              三步完成绑定
             </h3>
             <ol className="space-y-2 text-[13.5px] leading-5.5">
-              <li className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface font-en text-[12px] font-medium text-ink ring-1 ring-hair-strong">
-                  1
+              <li className="flex items-baseline gap-3">
+                <span className="font-serif text-[14px] font-medium tabular-nums text-petrol">
+                  01
                 </span>
                 <span>
-                  <strong className="font-medium text-ink">添加账号：</strong>
-                  打开验证器应用，点击「+」选择
-                  <strong className="font-medium text-ink">扫描二维码</strong>
-                  ；若您正在手机上打开本页面不便扫码，请点击页面上的
-                  <strong className="font-medium text-ink">「复制密钥」</strong>
-                  ，在验证器中选择「手动输入设置密钥」粘贴。
+                  打开验证器点击「+」选择
+                  <span className="font-medium text-ink">扫描二维码</span>
+                  ；若正在手机上浏览，点击页内
+                  <span className="font-medium text-ink">「复制密钥」</span>
+                  后选择手动输入密钥。
                 </span>
               </li>
-              <li className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface font-en text-[12px] font-medium text-ink ring-1 ring-hair-strong">
-                  2
+              <li className="flex items-baseline gap-3">
+                <span className="font-serif text-[14px] font-medium tabular-nums text-petrol">
+                  02
                 </span>
                 <span>
-                  <strong className="font-medium text-ink">查看验证码：</strong>
-                  添加成功后，应用内会出现{" "}
-                  <span className="font-en">XDSEC</span> 条目并显示一组 6
-                  位数字（旁边的圆环代表 30 秒有效倒计时）。
+                  添加成功后，列表中会出现{" "}
+                  <span className="font-en text-ink">XDSEC</span> 条目并实时显示
+                  6 位数字与 30 秒倒计时圆环。
                 </span>
               </li>
-              <li className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface font-en text-[12px] font-medium text-ink ring-1 ring-hair-strong">
-                  3
+              <li className="flex items-baseline gap-3">
+                <span className="font-serif text-[14px] font-medium tabular-nums text-petrol">
+                  03
                 </span>
                 <span>
-                  <strong className="font-medium text-ink">填入校验：</strong>
-                  趁当前 6 位数字尚未刷新（若剩余不足 5
-                  秒建议等下一组），回到本页下方依次输入该 6
-                  位数字即可自动完成绑定。
+                  趁当前数字未刷新（剩余不足 5
+                  秒可等下一组），回到页面下方输入这 6 位数字即可自动完成校验。
                 </span>
               </li>
             </ol>
           </section>
         </div>
 
-        {/* 底栏确认按钮 */}
-        <div className="flex justify-end border-t border-hair bg-surface/60 px-5 py-3.5 sm:px-6">
-          <button
+        {/* 主行动按钮（对齐整站 .btn-key 质感） */}
+        <div className="mt-6 shrink-0">
+          <PrimaryInkButton
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-[10px] bg-ink px-5 py-2 text-[14px] font-medium text-paper transition-colors hover:bg-[var(--btn-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petrol"
+            className="h-11 text-[14.5px] tracking-[0.18em]"
           >
             我知道了，去扫码绑定
-          </button>
+          </PrimaryInkButton>
         </div>
       </div>
     </div>,

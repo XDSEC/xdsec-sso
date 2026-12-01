@@ -46,7 +46,7 @@ describe("ActivatePage 3-step mandatory recovery code acknowledgement", () => {
       { timeout: 1500 },
     );
 
-    // 可打开并关闭身份验证器答疑与下载绑定指南弹窗
+    // 可打开并切换分平台验证器指南标签页，关闭后立即退出无障碍树
     await user.click(
       screen.getByRole("button", {
         name: "不知道什么是身份验证器？查看下载与绑定指南",
@@ -55,6 +55,8 @@ describe("ActivatePage 3-step mandatory recovery code acknowledgement", () => {
     expect(
       screen.getByRole("dialog", { name: "身份验证器使用指南" }),
     ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Android" }));
+    expect(screen.getByRole("link", { name: /Ente Auth/ })).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "我知道了，去扫码绑定" }),
     );
