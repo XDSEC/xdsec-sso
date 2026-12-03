@@ -132,6 +132,30 @@ function createInitialDatabase(): MockDatabase {
     ],
   ]);
 
+  const isDevBrowser =
+    import.meta.env.DEV &&
+    import.meta.env.MODE !== "test" &&
+    typeof window !== "undefined";
+  const DEV_SESSION_UID_KEY = "__xdsec_msw_uid__";
+
+  let sessionState: MockSessionState | null = null;
+  if (isDevBrowser) {
+    try {
+      const savedUid = window.sessionStorage.getItem(DEV_SESSION_UID_KEY);
+      if (savedUid && users.has(savedUid)) {
+        // 仅在本地 MSW 演示环境模拟 HttpOnly Session Cookie 跨整页跳转存活，csrfToken 每次内存现生成
+        sessionState = {
+          userId: savedUid,
+          csrfToken: `csrf_${crypto.randomUUID().slice(0, 12)}`,
+          expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+          sudoExpiresAt: null,
+        };
+      }
+    } catch {
+      // 忽略无痕/受限环境异常
+    }
+  }
+
   return {
     users,
     activationMailTokens: new Map([["act_demo_token", pendingUser.id]]),
@@ -139,7 +163,23 @@ function createInitialDatabase(): MockDatabase {
     loginChallenges: new Map(),
     activationChallenges: new Map(),
     pendingMeTotpSecrets: new Map(),
-    currentSession: null,
+    get currentSession() {
+      return sessionState;
+    },
+    set currentSession(next: MockSessionState | null) {
+      sessionState = next;
+      if (isDevBrowser) {
+        try {
+          if (next) {
+            window.sessionStorage.setItem(DEV_SESSION_UID_KEY, next.userId);
+          } else {
+            window.sessionStorage.removeItem(DEV_SESSION_UID_KEY);
+          }
+        } catch {
+          // 忽略异常
+        }
+      }
+    },
   };
 }
 

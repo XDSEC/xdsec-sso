@@ -14,6 +14,8 @@ afterEach(() => {
   resetMockState();
   clearCsrfToken();
   resetApiInterceptors();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   cleanup();
 });
 
