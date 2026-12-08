@@ -1,0 +1,30 @@
+name: xdsec-sso
+services:
+  sso-nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./nginx.dev:/etc/nginx/conf.d
+      - ../web:/var/www/xdsec-sso
+    network_mode: host
+  sso-db:
+    image: postgres:alpine
+    volumes:
+      - xdsec-sso-db:/data
+    restart: always
+    network_mode: bridge
+    environment:
+      POSTGRES_USER: xdsec-sso
+      POSTGRES_PASSWORD: $POSTGRES_PASSWORD
+      PGDATA: /data
+    ports:
+      - 127.0.0.1:7091:5432
+  sso-redis:
+    image: redis:alpine
+    restart: always
+    network_mode: bridge
+    ports:
+      - 127.0.0.1:7092:6379
+    
+volumes:
+  xdsec-sso-db:
